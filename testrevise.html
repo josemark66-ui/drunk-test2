@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>鈺潤生技 | 超簡! 酒精反應測試</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-align: center; background: #f0f4f8; margin: 0; padding: 15px; user-select: none; -webkit-tap-highlight-color: transparent; }
+        .brand { color: #2c3e50; font-weight: bold; font-size: 1rem; margin-bottom: 5px; }
+        h3 { margin-top: 0; margin-bottom: 10px; font-size: 1.1rem; }
+        .rule { color: #666; font-size: 0.85rem; margin-bottom: 15px; line-height: 1.4; }
+
+        /* 結果顯示區：移到上方，更顯眼 */
+        #message {
+            margin-bottom: 15px;
+            font-size: 1rem;
+            font-weight: bold;
+            line-height: 1.5;
+            color: #34495e;
+            padding: 10px;
+            border-radius: 8px;
+            min-height: 3em; /* 預留高度 */
+        }
+
+        /* 遊戲區域：改為垂直佈局 */
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        /* 上方：起點貓 */
+        .source-side {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        /* 下方：目標框群 */
+        .target-side {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            gap: 10px;
+        }
+
+        .animal-box {
+            width: 75px;
+            height: 75px;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .animal-icon { font-size: 30px; margin-bottom: 3px; }
+        .animal-label { font-size: 11px; color: #7f8c8d; }
+
+        /* 左邊貓咪啟動後的樣式 */
+        .active-cat {
+            border-color: #ff9f43;
+            background: #fff3e0;
+            animation: pulse 1s infinite;
+        }
+
+        /* 右邊目標框的樣式 */
+        .target-box {
+            border: 2px dashed #bdc3c7;
+            background: rgba(255,255,255,0.5);
+            color: #7f8c8d;
+        }
+
+        #cat-source {
+            font-size: 40px;
+            width: 90px;
+            height: 90px;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1rem;
+            background: #2c3e50;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+            -webkit-appearance: none;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="brand">鈺潤生技 TRUVIV LAB</div>
+    <h3>【酒霸皇牌】反應測試</h3>
+    
+    <div id="message">等待開始...</div>
+    
+    <button id="startBtn" onclick="prepareGame()">開始測試</button>
+
+    <div class="game-container">
+        <div class="source-side">
+            <div style="font-weight:bold; color:#e67e22; font-size:0.9rem; margin-bottom:5px;">▼ 起點 ▼</div>
+            <div id="cat-source" class="animal-box" style="visibility:hidden;" onclick="startTimer()">🐱</div>
+        </div>
+
+        <div class="target-side">
+            <div class="animal-box target-box" onclick="hit('rabbit')">
+                <span class="animal-icon">🐰</span>
+                <span class="animal-label">Rabbit (兔)</span>
+            </div>
+            <div class="animal-box target-box" onclick="hit('cat')">
+                <span class="animal-icon">🐱</span>
+                <span class="animal-label">Cat (貓)</span>
+            </div>
+            <div class="animal-box target-box" onclick="hit('pig')">
+                <span class="animal-icon">🐷</span>
+                <span class="animal-label">Pig (豬)</span>
+            </div>
+        </div>
+        <div style="font-weight:bold; color:#7f8c8d; font-size:0.9rem; margin-top:-10px;">▲ 目標 (瞄準 Cat!) ▲</div>
+    </div>
+
+    <p class="rule">規則：點擊「開始」→ 左方貓咪出現點它 →<br>再最快速度點右邊正確的 Cat！</p>
+
+    <script>
+        let startTime;
+        let isRunning = false;
+        const msg = document.getElementById('message');
+        const catSource = document.getElementById('cat-source');
+        const startBtn = document.getElementById('startBtn');
+
+        function prepareGame() {
+            msg.innerHTML = "專注凝視上方...";
+            msg.style.color = "#34495e";
+            startBtn.style.visibility = "hidden";
+            catSource.style.visibility = "hidden";
+            catSource.classList.remove('active-cat');
+            catSource.style.background = "white";
+            isRunning = false;
+
+            // 隨機出現時間
+            setTimeout(() => {
+                catSource.style.visibility = "visible";
+                catSource.classList.add('active-cat');
+                msg.innerHTML = "👈 點擊上方的貓！";
+            }, Math.random() * 2000 + 1000);
+        }
+
+        function startTimer() {
+            if (!isRunning) {
+                startTime = Date.now();
+                isRunning = true;
+                msg.innerHTML = "👇 快速點擊下方正確的 Cat！";
+                catSource.style.animation = "none";
+                catSource.style.background = "#ff9f43";
+            }
+        }
+
+        function hit(type) {
+            if (!isRunning) {
+                if (catSource.style.visibility === "visible") {
+                    msg.innerHTML = "❌ 順序錯了！要先點上方彩色那隻。";
+                }
+                return;
+            }
+
+            const duration = Date.now() - startTime;
+            let resultHTML = `耗時：${duration}ms <br>`;
+
+            if (type === 'cat') {
+                // 判定標準與之前相同
+                if (duration < 1000) {
+                    resultHTML += "<span style='color:#27ae60;'>✅ 反應敏捷，還可以多喝幾杯！</span>";
+                } else if (duration < 1700) {
+                    resultHTML += "<span style='color:#f39c12;'>🍺 微醉，喝口水，可以再來一杯。</span>";
+                } else if (duration < 2000) {
+                    resultHTML += "<span style='color:#e74c3c;'>😵 醉了！反應跟不上了。</span>";
+                } else {
+                    resultHTML += "<span style='color:#c0392b;'>😵 太慢了！你真的醉得很徹底。</span>";
+                }
+            } else if (type === 'rabbit') {
+                resultHTML += "<span style='color:#c0392b;'>❌ 點到兔子了！太醉了，下次要先吃「酒霸皇牌」。</span>";
+            } else if (type === 'pig') {
+                resultHTML += "<span style='color:#d35400;'>❌ 點到豬了！你不是太醉，就是年紀大，手腳不受腦控制！</span>";
+            }
+
+            msg.innerHTML = resultHTML;
+            stopGame();
+        }
+
+        function stopGame() {
+            isRunning = false;
+            startBtn.style.visibility = "visible";
+            startBtn.innerText = "再測一次";
+        }
+    </script>
+</body>
+</html>
